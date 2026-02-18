@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radar Ultra IA PRO</title>
+
+<style>
+body { background:#0b0b0b; color:white; font-family:Arial; text-align:center; }
+input, button { padding:10px; margin:5px; font-size:16px; border-radius:8px; }
+button { background:orange; border:none; font-weight:bold; }
+canvas { background:#111; margin-top:10px; border-radius:10px; }
+.green { color:lightgreen; }
+.red { color:#ff4d4d; }
+.yellow { color:gold; }
+</style>
+</head>
+<body>
+
+<h2>🚀 Radar Ultra IA PRO</h2>
+
+<input type="number" id="valor" step="0.01" placeholder="Multiplicador">
+<button onclick="add()">Adicionar</button>
+<button onclick="limpar()">Limpar</button>
+
+<br>
+
+<input type="number" id="banca" placeholder="Banca Inicial">
+<input type="number" id="entrada" placeholder="Valor Entrada">
+<button onclick="salvarBanca()">Salvar Banca</button>
+
+<div id="painel"></div>
+
+<canvas id="grafico" width="320" height="150"></canvas>
+
+<script>
+let dados = JSON.parse(localStorage.getItem("dados")) || [];
+let banca = parseFloat(localStorage.getItem("banca")) || 0;
+let entrada = parseFloat(localStorage.getItem("entrada")) || 0;
+let lucro = 0;
+
+function salvar(){
+ localStorage.setItem("dados", JSON.stringify(dados));
+}
+
+function salvarBanca(){
+ banca = parseFloat(document.getElementById("banca").value);
+ entrada = parseFloat(document.getElementById("entrada").value);
+ localStorage.setItem("banca", banca);
+ localStorage.setItem("entrada", entrada);
+}
+
+function limpar(){
+ dados=[];
+ localStorage.removeItem("dados");
+ atualizar();
+}
+
+function add(){
+ let v = parseFloat(document.getElementById("valor").value);
+ if(!v) return;
+ dados.push(v);
+ salvar();
+ atualizar();
+}
+
+function media(arr){
+ return arr.reduce((a,b)=>a+b,0)/arr.length;
+}
+
+function desvio(arr){
+ let m=media(arr);
+ return Math.sqrt(arr.reduce((a,b)=>a+Math.pow(b-m,2),0)/arr.length);
+}
+
+function atualizar(){
+ if(dados.length<5){
+  document.getElementById("painel").innerHTML="Insira dados...";
+  return;
+ }
+
+ let ult20=dados.slice(-20);
+ let m=media(ult20);
+ let vol=desvio(ult20);
+ let freqAlta=ult20.filter(x=>x>=10).length/ult20.length;
+
+ let score=50;
+ if(m>2) score+=10;
+ if(vol>5) score+=10;
+ if(freqAlta>0.1) score+=20;
+ if(score>100) score=100;
+
+ let risco="Médio";
+ let cor="yellow";
+ if(score<40){ risco="Alto"; cor="red";}
+ else if(score>70){ risco="Baixo"; cor="green";}
+
+ document.getElementById("painel").innerHTML=`
+ Média 20: ${m.toFixed(2)}<br>
+ Volatilidade: ${vol.toFixed(2)}<br>
+ Freq ≥10x: ${(freqAlta*100).toFixed(1)}%<br>
+ Score IA: <b class="${cor}">${score}</b><br>
+ Risco: <b class="${cor}">${risco}</b><br>
+ Banca: ${banca + lucro}
+ `;
+
+ desenharGrafico();
+}
+
+function desenharGrafico(){
+ let canvas=document.getElementById("grafico");
+ let ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ let ult=dados.slice(-30);
+ let max=Math.max(...ult);
+ let largura=canvas.width/ult.length;
+
+ ult.forEach((v,i)=>{
+  let altura=(v/max)*120;
+  ctx.fillStyle="orange";
+  ctx.fillRect(i*largura,150-altura,largura-2,altura);
+ });
+}
+
+atualizar();
+</script>
+
+</body>
+</html>
